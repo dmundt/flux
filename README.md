@@ -1,63 +1,51 @@
 # Flux
 
-Flux is a GPU-accelerated desktop UI framework for Go, architecturally inspired by Zed GPUI and initially styled around the Windows 11 Fluent design language.
+Flux is a GPU-accelerated desktop UI framework for Go, architecturally inspired by Zed GPUI and initially styled around Windows 11 Fluent design.
 
-Flux is an early design-stage project. The repository specifications are intended to be sufficient context for coding agents to implement Flux without relying on external chat history.
+Flux is pre-alpha. Repository specifications are intended to give coding agents sufficient context without external chat history.
 
 ## Principles
 
-- Idiomatic Go public API.
-- Persistent application state; transient element trees.
-- No virtual DOM.
-- Layout -> prepaint -> paint -> renderer-independent scene -> GPU.
-- One public `flux` package initially.
-- Configurable controls are struct values converted explicitly to `Element`.
-- Simple primitives use functions such as `Text`, `Row`, and `Column`.
-- No fluent builders and no React-style `Props` types.
-- Platform, renderer, layout implementation, scene, and text implementation remain under `internal/`.
+- idiomatic Go API
+- persistent application state, transient element trees
+- no virtual DOM
+- layout -> prepaint -> paint -> renderer-independent Scene -> GPU
+- one public `flux` package initially
+- configurable controls are struct values with explicit `Element()` conversion
+- simple primitives use `Text`, `Row`, `Column`, `Spacer`
+- no fluent builders or React-style Props
+- platform/render/layout/scene/text implementation under `internal/`
+- deterministic headless PNG golden testing
 
-## Specifications
+## Documentation
 
-Read in this order when implementing:
-
-1. [DECISIONS.md](DECISIONS.md)
-2. [API.md](API.md)
-3. [CORE.md](CORE.md)
-4. [DESIGN.md](DESIGN.md)
-5. [LAYOUT.md](LAYOUT.md)
-6. [THEME.md](THEME.md)
-7. [INPUT.md](INPUT.md)
-8. [TEXT.md](TEXT.md)
-9. [COMPONENTS.md](COMPONENTS.md)
-10. [MENU.md](MENU.md)
-11. [DIALOG.md](DIALOG.md)
-12. [PLATFORM.md](PLATFORM.md)
-13. [PORTING.md](PORTING.md)
-14. [ROADMAP.md](ROADMAP.md)
-15. [AGENTS.md](AGENTS.md)
+- [Design decisions](docs/DECISIONS.md)
+- [Public API](docs/API.md)
+- [Core runtime](docs/CORE.md)
+- [Architecture](docs/DESIGN.md)
+- [Layout](docs/LAYOUT.md)
+- [Theme](docs/THEME.md)
+- [Input and focus](docs/INPUT.md)
+- [Text](docs/TEXT.md)
+- [Components](docs/COMPONENTS.md)
+- [Menus](docs/MENU.md)
+- [Dialogs](docs/DIALOG.md)
+- [Platform](docs/PLATFORM.md)
+- [Golden testing](docs/TESTING.md)
+- [GPUI porting](docs/PORTING.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Agent instructions](docs/AGENTS.md)
 
 ## Example direction
 
 ```go
-type Counter struct {
-    Count int
-}
-
 func (c *Counter) Render(cx *flux.Context) flux.Element {
     return flux.Column(
         flux.Text("Counter"),
-        flux.Button{
-            Text: "Increment",
-            Kind: flux.ButtonAccent,
-            OnClick: func() {
-                c.Count++
-                cx.Invalidate()
-            },
-        }.Element(),
+        flux.Button{Text: "Increment", Kind: flux.ButtonAccent, OnClick: func() {
+            c.Count++
+            cx.Invalidate()
+        }}.Element(),
     )
 }
 ```
-
-## Status
-
-Pre-alpha, `v0`. Public API may change until the first stable release.
