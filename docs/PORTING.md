@@ -1,38 +1,26 @@
 # Porting GPUI Concepts to Flux
 
-## Objective
-
-GPUI is an architectural reference. Extract behavior and invariants; implement them idiomatically in Go.
+GPUI is an architectural reference. Extract behavior and invariants; implement idiomatically in Go.
 
 ```text
-GPUI App              -> Flux App
-AppContext            -> Context
-Entity<T>             -> Entity[T]
-Render                -> View.Render
-Element               -> Element
-AnyElement            -> internal type-erased representation
-Window                -> Window
-Scene                 -> internal Scene
-Platform              -> internal platform
-TextSystem            -> internal text subsystem
-Action/Keymap         -> semantic actions and key dispatch
-Subscription          -> subscription/lifetime mechanism
+GPUI App -> Flux App
+AppContext -> Context
+Entity<T> -> Entity[T]
+Render -> View.Render
+Element -> Element
+AnyElement -> internal heterogeneous representation
+Window -> Window
+Scene -> internal Scene
+Platform -> internal platform
+TextSystem -> internal text
+Action/Keymap -> semantic action/binding dispatch
+Subscription -> lifetime mechanism
 ```
 
-Preserve persistent entities, transient element reconstruction, layout/prepaint/paint lifecycle, renderer-independent scenes, keyed interaction, focus/action dispatch, platform abstraction, frame-local allocation, and headless testing.
+Preserve persistent entities, transient reconstruction, request-layout/prepaint/paint lifecycle, Scene, keyed interaction, dispatch tree, platform abstraction, frame-local allocation, headless testing.
 
-Do not mechanically translate Rust lifetimes, borrowing, trait bounds, associated types, proc macros, Send/Sync, Future syntax, Arc/Rc, or enums.
+Do not mechanically translate lifetimes, borrows, trait bounds, associated types, proc macros, Send/Sync, Future syntax, Arc/Rc, enum representation.
 
-Use generational handles, explicit ownership, small interfaces, goroutines/channels/context, callbacks, structs, build tags, and internal packages.
+Use generational handles, explicit ownership, interfaces at behavior boundaries, normal Go concurrency, callbacks, structs, build tags, internal packages.
 
-## Workflow
-
-1. Read relevant GPUI subsystem.
-2. Record lifecycle, invariants, errors, observable behavior.
-3. Ignore Rust-specific syntax/ownership expression.
-4. Design smallest Go API consistent with `API.md`.
-5. Implement against headless abstractions first.
-6. Add invariant/behavior/regression tests.
-7. Add platform/GPU only after core semantics pass.
-
-Non-goals: source compatibility, identical type-system guarantees, identical package structure, or copying quirks without behavioral value.
+Workflow: inspect upstream subsystem, record invariants/behavior, ignore Rust syntax, design minimal Go API consistent with docs, implement headless first, test, then platform/GPU.

@@ -1,30 +1,26 @@
 # Flux Layout Specification v0.1
 
-Goals: small Go-native row/column API, sufficient for Fluent controls, no CSS parser/compatibility promise, renderer-independent logic.
-
-## Units and lengths
+Small Go-native row/column layout; no CSS compatibility promise; renderer-independent.
 
 ```go
 type Pixels float32
-type Length struct { /* private tagged representation */ }
+type Length struct { /* private */ }
 func Px(float32) Length
 func Percent(float32) Length
 func Flex(float32) Length
 var Auto Length
 ```
 
-Layout uses logical pixels. Physical pixels derive from Window scale. Invalid numeric inputs never produce NaN/Inf bounds.
-
-## Alignment
+Negative fixed sizes clamp to zero; percent uses 0..100; negative flex invalid/zero; NaN/Inf forbidden.
 
 ```go
 type Align uint8
-const ( AlignStart Align = iota; AlignCenter; AlignEnd; AlignStretch )
+const (AlignStart Align = iota; AlignCenter; AlignEnd; AlignStretch)
 type Justify uint8
-const ( JustifyStart Justify = iota; JustifyCenter; JustifyEnd; JustifySpaceBetween )
+const (JustifyStart Justify = iota; JustifyCenter; JustifyEnd; JustifySpaceBetween)
 ```
 
-## Box and Stack
+## Box
 
 ```go
 type Box struct {
@@ -38,9 +34,15 @@ type Box struct {
     Child Element
 }
 func (b Box) Element() Element
+```
 
+Zero Box sizes to child with no decoration.
+
+## Stack
+
+```go
 type Axis uint8
-const ( Horizontal Axis = iota; Vertical )
+const (Horizontal Axis = iota; Vertical)
 type Stack struct { Key Key; Axis Axis; Gap float32; Align Align; Justify Justify; Padding Insets; Children []Element }
 func (s Stack) Element() Element
 func Row(...Element) Element
@@ -48,7 +50,7 @@ func Column(...Element) Element
 func Spacer() Element
 ```
 
-Zero Box sizes to child. Row/Column are default Stack conveniences. Spacer consumes remaining main-axis space. Grid is deferred.
+Spacer consumes remaining main-axis space in Stack. Grid is deferred.
 
 ```go
 type Insets struct { Top, Right, Bottom, Left float32 }
@@ -57,12 +59,6 @@ func XY(float32, float32) Insets
 func TRBL(float32, float32, float32, float32) Insets
 ```
 
-Negative padding clamps to zero; negative margins unsupported in v0.1. Layout does not auto-clip; Box.Clip clips drawing and hit testing. Conditional composition uses ordinary Go slices/control flow.
+Negative padding clamps to zero; negative margins unsupported. Layout does not auto-clip; Box.Clip clips drawing/hit testing. Popup positioning is outside normal layout.
 
-## Measurement and DPI
-
-Text/image/custom content provides intrinsic measurement internally. Equal inputs/theme/fonts produce deterministic results. DPI change invalidates layout/rendering while logical values remain unchanged.
-
-## Required tests
-
-Ordering, gap, alignment/justification, padding/margin, constraints, percentages, flex, intrinsic measurement, clipped hit testing, DPI, invalid numeric input.
+Logical pixels remain stable across DPI; scale conversion occurs at platform/render boundaries.

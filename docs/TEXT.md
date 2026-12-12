@@ -1,16 +1,12 @@
 # Flux Text and TextInput Specification v0.1
 
-Application strings are UTF-8. UTF-16 remains at platform boundaries.
-
-## Index model
+Application strings are UTF-8. UTF-16 indices stay at platform boundaries.
 
 ```go
 type TextRange struct { Start, End int }
 ```
 
-Ranges use UTF-8 byte offsets, aligned to rune boundaries; user cursor/edit behavior snaps to grapheme boundaries. Windows UTF-16 conversion is centralized. Selection is half-open; caret has equal endpoints.
-
-## TextState and TextInput
+Offsets are UTF-8 byte positions aligned to rune boundaries; user cursor operations snap to graphemes. Windows UTF-16 converts at IME boundary. Ranges are half-open.
 
 ```go
 type TextState struct { /* private */ }
@@ -19,7 +15,13 @@ func (s *TextState) SetText(string)
 func (s *TextState) SelectAll()
 func (s *TextState) Selection() TextRange
 func (s *TextState) SetSelection(TextRange) error
+```
 
+Zero value is valid empty text/caret 0. State owns text, selection, caret affinity, composition, later undo/redo.
+
+Cursor/backspace/delete use grapheme clusters; word navigation uses Unicode boundaries. Multiline line endings normalize to `\n`.
+
+```go
 type TextInput struct {
     Key Key
     State *TextState
@@ -31,16 +33,10 @@ type TextInput struct {
 func (t TextInput) Element() Element
 ```
 
-Zero state is empty/caret zero. Newlines normalize to `\n`. OnChange follows committed text mutation, not selection/provisional composition. Single-line Enter submits; multiline Enter inserts newline. ReadOnly permits selection/copy; Disabled is not focusable/editable.
+OnChange fires after committed text mutation, not selection-only/provisional composition. Single-line Enter submits when not consumed by IME; multiline inserts newline. ReadOnly permits selection/copy; Disabled not focusable/editable.
 
-Password stores clear text internally but paints obscured glyphs and follows secure platform/accessibility behavior; copy disabled by default.
+Password stores actual text but paints obscured glyphs, follows secure accessibility, and disables copy by default.
 
-## IME and shaping
+IME state includes marked/replacement ranges, provisional text, caret/selection. Commit mutates/calls OnChange; cancellation reconciles committed state.
 
-Composition tracks marked/replacement ranges, provisional text, caret/selection. Commit produces semantic mutation; cancel reconciles committed state. Undo history belongs to TextState.
-
-Shaping supports fallback, bidi, script shaping, grapheme/line segmentation, visual mapping, glyph runs, renderer-independent measurement. Never assume scalar equals glyph.
-
-## Required tests
-
-UTF-8 boundaries, graphemes/emoji/combining marks, invalid ranges, selection, bidi, newline normalization, UTF-8/UTF-16 conversion, IME lifecycle, callbacks, submit/multiline, password leakage protections.
+Undo/redo belongs to TextState. Shaping supports fallback, bidi, script shaping, grapheme/line segmentation, logical/visual mapping, glyph runs, backend-independent measurement.

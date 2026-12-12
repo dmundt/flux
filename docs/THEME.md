@@ -1,10 +1,10 @@
 # Flux Theme and Fluent Visual Specification v0.1
 
-Fluent is the initial visual language, not architecture. Controls consume semantic tokens; renderers consume resolved primitives.
+Fluent is initial visual language, not architecture. Controls consume semantic tokens; renderers consume resolved primitives.
 
 ```go
 type ThemeMode uint8
-const ( ThemeSystem ThemeMode = iota; ThemeLight; ThemeDark; ThemeHighContrast )
+const (ThemeSystem ThemeMode = iota; ThemeLight; ThemeDark; ThemeHighContrast)
 type Theme struct {
     Mode ThemeMode
     Colors ThemeColors
@@ -17,14 +17,19 @@ type Theme struct {
 }
 ```
 
-AppOptions.Theme supplies default; zero Theme resolves system/default. System changes invalidate windows.
+AppOptions.Theme supplies default; zero Theme resolves system/default; system changes invalidate windows.
 
-Minimum semantic colors: WindowBackdrop, Surface, SurfaceSecondary, Card, TransientSurface, TextPrimary, TextSecondary, TextDisabled, Accent, AccentForeground, Border, BorderStrong, Focus, Error, Warning, Success. Controls never hardcode platform RGB.
+Minimum semantic colors: WindowBackdrop, Surface, SurfaceSecondary, Card, TransientSurface, TextPrimary, TextSecondary, TextDisabled, Accent, AccentForeground, Border, BorderStrong, Focus, Error, Warning, Success. Controls do not hardcode RGB.
 
-Typography resolves TextRole. Default radius intent: controls 4 logical px, larger overlays 8, small overlays 4. Every interactive control resolves Rest, PointerOver, Pressed, Focused, Disabled, Selected where relevant.
+```go
+type Typography struct { Body, Caption, Secondary, Subtitle, Title TextStyle }
+type RadiusTokens struct { Control, Overlay, Small float32 }
+```
 
-Mica/MicaAlt are semantic backdrop requests with solid fallback. Transient surfaces may use Acrylic-like platform effects with deterministic theme fallback. Light/Dark are complete token sets; High Contrast prioritizes system accessibility colors and disables harmful effects.
+Default intent: controls 4 logical px; larger overlays/dialogs 8; small tooltip-like 4. Theme values, not renderer assumptions.
 
-Custom themes merge missing values centrally against defaults.
+States: Rest, PointerOver, Pressed, Focused, Disabled, Selected. ControlTokens covers controls.
 
-Required tests: token resolution/fallback, light/dark, missing tokens, no renderer hardcoding, state lookup, backdrop fallback, deterministic headless material behavior.
+Backdrops are semantic requests with solid fallback. Transient surfaces may use Acrylic-like native effects or themed fallback.
+
+Light/Dark complete sets; System follows OS; High Contrast prioritizes accessibility and disables harmful effects. Missing custom tokens resolve against defaults centrally.

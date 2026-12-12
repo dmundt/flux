@@ -2,7 +2,9 @@
 
 ## Definition
 
-Flux is a GPU-accelerated desktop UI framework for Go, inspired by Zed GPUI, native desktop UI frameworks, and Windows 11 Fluent design. It is not a mechanical Rust translation, React clone, virtual DOM framework, HTML/CSS renderer, WinUI wrapper, or retained widget hierarchy.
+Flux is a GPU-accelerated desktop UI framework for Go, inspired by Zed GPUI, native desktop UI frameworks, and Windows 11 Fluent design.
+
+Flux is not a mechanical Rust translation, React clone, virtual DOM framework, HTML/CSS renderer, WinUI wrapper, or retained widget hierarchy.
 
 ## Goals
 
@@ -11,8 +13,8 @@ Flux is a GPU-accelerated desktop UI framework for Go, inspired by Zed GPUI, nat
 3. GPU rendering.
 4. Reconstructed transient element trees.
 5. Persistent application/entity state.
-6. High-quality text and IME.
-7. Keyboard-first interaction and accessibility.
+6. High-quality text/IME.
+7. Keyboard-first interaction/accessibility.
 8. Cross-platform architecture.
 9. Fluent initial visual language.
 10. Testable renderer-independent core.
@@ -20,42 +22,52 @@ Flux is a GPU-accelerated desktop UI framework for Go, inspired by Zed GPUI, nat
 ## Frame model
 
 ```text
-persistent state -> View.Render -> transient Elements -> layout -> prepaint -> hit/focus/accessibility -> paint -> Scene -> renderer -> present
+persistent state -> View.Render -> transient Elements -> layout -> prepaint -> interaction/accessibility -> paint -> Scene -> GPU -> present
 ```
 
-No virtual DOM diff is required.
+Application state survives frames. Most elements do not. No virtual DOM diff.
 
-## Layout and frame arena
+## Layout
 
-Initial layout supports row/column, fixed/available sizing, constraints, margin/padding/gap, alignment, and justification. Full CSS is not a goal. Transient frame allocations may use an arena reset after scene submission; persistent objects never retain arena references.
+Row/column first; fixed/available sizing, constraints, margin/padding/gap, alignment/justification. No full CSS compatibility promise. Grid later.
 
-## Scene and renderer
+## Frame arena
 
-Scene is renderer-independent and contains Quad, Border, Shadow, Clip, GlyphRun, Image, and Path primitives. Controls never call GPU APIs directly.
+```text
+begin -> allocate -> layout -> prepaint -> paint -> submit Scene -> reset
+```
+
+Persistent objects never retain references into reset frame storage.
+
+## Scene
+
+Renderer-independent primitives: Quad, Border, Shadow, Clip, GlyphRun, Image, Path. Controls never call GPU backend APIs.
+
+## Renderer
 
 ```go
 type renderer interface { Resize(Size) error; Draw(*scene.Scene) error; Close() error }
 ```
 
-Windows is first; D3D11 is the initial candidate.
+Windows first; D3D11 candidate. Backend does not affect public controls.
 
 ## Text
 
 ```text
-UTF-8 -> segmentation -> font fallback -> shaping -> glyph runs -> line layout -> atlas -> Scene -> GPU
+UTF-8 -> segmentation -> fallback -> shaping -> glyph runs -> line layout -> atlas -> Scene -> GPU
 ```
 
-## Interaction and focus
+## Interaction/focus
 
-Window-managed ephemeral states: hovered, pressed, focused, disabled. Prepaint registers hitboxes. Keys preserve stable identity. Focus supports pointer, keyboard, traversal, scopes, menus, dialogs, restoration, and visuals.
+Framework-managed hover, pressed, focused, disabled. Hit testing uses prepaint bounds. Focus supports pointer, keyboard, traversal, scopes, dialogs, popups, restoration, and focus visuals.
 
 ## Theme
 
-Semantic resources cover colors, typography, spacing, radii, strokes, elevation, and control states. Initial visual target includes Mica, layered surfaces, Acrylic-like transient surfaces, rounded controls, light/dark modes, and Fluent interaction states.
+Semantic colors, typography, spacing, radius, stroke, elevation, control states. Initial visual target: Mica base, layered surfaces, Acrylic-like transient surfaces, rounded controls, light/dark, focus/hover/pressed/disabled.
 
 ## Platform
 
-Internal platform layer owns windows/event loop, frame scheduling, DPI, input, cursor, clipboard, IME, theme/backdrop, accessibility, and file dialogs. Windows first; Wayland, X11, and macOS later.
+Internal platform owns windows/event loop, frames, displays/DPI, input/cursor, clipboard/IME, themes/backdrops, accessibility, file dialogs. Windows first; Wayland, X11, macOS later.
 
 ## Accessibility
 
@@ -63,8 +75,12 @@ Default controls expose roles, names, descriptions, states, values, actions, bou
 
 ## Testing
 
-Unit tests, deterministic Scene tests, and PNG golden tests are required. Headless mode must exercise production layout/prepaint/Scene logic. See `TESTING.md`.
+Unit tests, deterministic Scene tests, PNG golden tests, and headless production-frame execution. See TESTING.md.
 
-## Performance and errors
+## Performance
 
-Design for low allocations, frame-local allocation, batching, caching, virtualization, efficient hit testing, and minimal native-boundary chatter. Expected failures return error; panics are reserved for programmer/internal invariants.
+Low allocations, frame-local allocation, batching, caching, virtualization, efficient hit testing, minimal native-boundary chatter. Benchmark before optimizing.
+
+## Errors
+
+Expected failures return error. Panic is for programmer/internal invariants. Native errors are not silently ignored.

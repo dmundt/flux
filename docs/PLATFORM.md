@@ -1,41 +1,43 @@
 # Flux Platform and Backend Specification v0.1
 
-Windows is first; Linux/macOS follow. Public API contains no native backend types. Platform implementations live under `internal/platform/*`; renderer under `internal/render`.
+Windows is first production platform; Linux/macOS follow.
+
+Public APIs expose no native backend types. Platform code under `internal/platform/{windows,darwin,wayland,x11}`; renderer under `internal/render`.
 
 ## Windows direction
 
-Win32 windows/message loop, D3D11 candidate renderer, native DPI/theme/backdrop, clipboard/IME, accessibility bridge. Material backend changes require documented decision updates.
+Win32 windows/message loop, D3D11 first renderer candidate, native DPI/theme/backdrop, clipboard/IME, accessibility bridge. Changes require decision update.
 
 ## Native boundary
 
-Prefer Go framework logic. Isolate cgo/native calls under internal, never expose pointers/handles as ordinary public state, batch hot calls, preserve pure-Go headless tests, use build tags.
+Prefer Go framework logic. Isolate native calls under internal, never expose native pointers as component state, batch hot calls, preserve pure-Go headless tests, use build tags.
 
-## Platform window
+## Window abstraction
 
-Must provide create/show/close, logical/physical size, scale, frame request, input, focus/activation, cursor, visibility, system theme, backdrop fallback, clipboard/IME.
+Create/show/close, size, DPI, frame request, input, focus/activation, cursor, visibility, theme changes, backdrop fallback, clipboard/IME.
 
 ```go
 type renderer interface { Resize(Size) error; Draw(*scene.Scene) error; Close() error }
 ```
 
-Renderer consumes Scene only, never component types.
+Renderer knows Scene, not controls.
 
 ## D3D11 proof
 
-Swap chain/presentation, quads, rounded rectangles, borders, clips, control shadows, glyph atlas, image atlas. Custom paths/shaders later.
+Swap chain, quads, rounded rectangles, borders, clips, shadows, glyph atlas, image atlas. Paths/custom shaders later.
 
-## Dependency policy
+## Dependencies
 
-Text shaping/font and layout dependencies are not permanently approved until prototypes compare correctness, portability, integration, and maintenance. Agents cannot add permanent dependencies without documented decisions.
+Text shaping/font dependency and layout dependency are not frozen. Permanent dependencies require documented decisions and must preserve public API/headless model.
 
-## Backdrops, dialogs, accessibility
+## Backdrop/file dialogs/accessibility
 
-Mica/MicaAlt are semantic requests with solid fallback. File pickers are platform operations; exact async API deferred. Platform accessibility consumes Flux semantic tree.
+Mica/MicaAlt are semantic requests with solid fallback. File pickers are native platform operations; async public API deferred. Accessibility consumes Flux semantic tree.
 
-## Headless backend
+## Headless
 
-Mandatory, no desktop/GPU required. Supports deterministic size/DPI, input injection, frame execution, Scene capture, and software golden rendering. See `TESTING.md`.
+Mandatory without desktop APIs/GPU: deterministic size/DPI, input injection, frame execution, Scene capture, golden rendering.
 
 ## Prototype gates
 
-Window lifecycle, DPI, resize, input, scheduling, D3D presentation/device-loss design, clipboard, IME round trip, theme notifications, Mica fallback.
+Window lifecycle, DPI, resize, input, scheduling, D3D presentation, device-loss design, clipboard, IME, theme notifications, Mica fallback.

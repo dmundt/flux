@@ -1,41 +1,50 @@
 # Flux Input, Focus, and Action Specification v0.1
 
 ```text
-platform event -> normalized event -> hit/focus -> key binding -> semantic action -> dispatch tree -> callback
+platform event -> normalized event -> hit testing/focus -> key binding -> semantic action -> dispatch tree -> callback
 ```
 
-## Events
+## Pointer/keyboard
 
 ```go
-type PointerButton uint8
 type PointerEvent struct { Position Point; Button PointerButton; Modifiers Modifiers }
 type KeyEvent struct { Key KeyCode; Modifiers Modifiers; Repeat bool }
 type Modifiers struct { Shift, Ctrl, Alt, Meta bool }
 type KeyBinding string
 ```
 
-Raw pointer handlers belong to low-level interaction, not semantic Button callbacks. Key-binding strings are parsed once into an internal normalized form.
+String KeyBinding is accepted in v0, parsed/validated centrally, normalized internally.
 
-## Actions and hit testing
+## Actions
 
-Standard semantic actions include Copy, Paste, Cut, SelectAll, Undo, Redo, Submit, Cancel, and Activate. Do not expose a global stringly typed action bus in Phase 1.
+Semantic actions include Copy, Paste, Cut, SelectAll, Undo, Redo, Submit, Cancel, Activate. Do not expose a global stringly typed bus in Phase 1.
 
-Prepaint registers clipped hitboxes in z order. Topmost eligible hitbox wins. Disabled controls do not activate. Pointer capture supports drag interactions. Overlays hit before underlying content.
+## Hit testing
 
-A click begins on enabled pointer-down and activates on qualifying pointer-up. Keyboard activation follows desktop/accessibility conventions.
+Prepaint registers z-ordered/clipped hitboxes. Topmost eligible wins; disabled controls do not activate; pointer capture supports drags; overlays precede underlying content.
+
+## Click
+
+Pointer down starts on enabled control; pressed/capture recorded; pointer up activates only when criteria remain satisfied. Keyboard activation follows desktop/accessibility conventions.
 
 ## Focus
 
-Focus belongs to a Window. Tab/Shift+Tab traverses eligible controls. Overlays create scopes; dialogs trap focus; closing overlays restores prior valid focus. Hover/pressed are Window-managed ephemeral keyed states.
+Focus is Window-owned. Tab/Shift+Tab traverse eligible controls. Overlays create scopes; dialogs trap focus; closing overlays restores prior valid target.
 
-## Dispatch and IME
+Hover/pressed are Window-managed ephemeral states, not application fields.
 
-Prepaint constructs a hierarchical dispatch tree. Exact public capture/bubble hooks are deferred. IME composition routes to focused text input and must not be consumed as ordinary shortcuts.
+## Dispatch
+
+Prepaint constructs hierarchical dispatch tree. Exact public capture/bubble hooks are deferred.
+
+## IME
+
+Composition routes to focused text input and must not be consumed by ordinary shortcut dispatch.
 
 ## Menus
 
-Support arrow navigation, Enter/Space activation, Escape dismissal/back navigation, shortcut display, and focus restoration. Mnemonics are deferred.
+Arrow navigation, Enter/Space activation, Escape dismissal/back, shortcut display, focus restoration. Mnemonics deferred.
 
-## Required tests
+## Tests
 
-Hit z-order/clipping, disabled activation, click semantics, pointer capture, focus traversal/restoration/trap, popup priority, key parser, and IME bypass.
+Z-order, clipping, disabled controls, click semantics, pointer capture, traversal, restoration, dialog trap, popup priority, key parser, IME bypass.

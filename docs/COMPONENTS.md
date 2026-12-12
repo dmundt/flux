@@ -1,46 +1,121 @@
 # Flux Component Specification v0.1
 
-Components compose layout, text, interaction, theme, accessibility, and scene primitives. Semantic values are controlled by application state; hover/pressed/focus belongs to Flux.
+## Model
 
-## Basic controls
+Components compose layout, text, interaction, theme, accessibility, and scene primitives. They are not renderer objects. Semantic values are controlled by application state; ephemeral hover/pressed/focus state belongs to Flux.
+
+## Button
 
 ```go
-flux.Button{Text: "Save", Kind: flux.ButtonAccent, OnClick: save}.Element()
-flux.Checkbox{Text: "Automatically save", Checked: model.AutoSave, OnChange: setAutoSave}.Element()
-flux.Switch{Text: "Dark mode", Checked: model.DarkMode, OnChange: setDarkMode}.Element()
+flux.Button{Text: "Save", Kind: flux.ButtonAccent, OnClick: save}
 ```
 
-Button states: normal, hover, pressed, focused, disabled. Semantic Button OnClick has no pointer event parameter.
+States: normal, hover, pressed, focused, disabled. `OnClick` has no event argument because semantic buttons generally do not need pointer details.
 
 ## IconButton and Tooltip
 
 ```go
-flux.Tooltip{Text: "Refresh", Child: flux.IconButton{Icon: flux.IconRefresh, Label: "Refresh", OnClick: refresh}.Element()}.Element()
+flux.Tooltip{Text: "Refresh", Child: flux.IconButton{Icon: flux.IconRefresh, Label: "Refresh", OnClick: refresh}}
 ```
 
-Label is accessible identity. Tooltip uses composition.
+`Label` supplies accessible identity. Tooltip is composition, not a field repeated on every control.
+
+## Checkbox
+
+```go
+flux.Checkbox{Text: "Automatically save", Checked: model.AutoSave, OnChange: func(v bool) {
+    model.AutoSave = v
+    cx.Invalidate()
+}}
+```
+
+## Switch
+
+```go
+flux.Switch{Text: "Dark mode", Checked: model.DarkMode, OnChange: func(v bool) {
+    model.DarkMode = v
+    cx.Invalidate()
+}}
+```
 
 ## RadioGroup
 
 ```go
 flux.RadioGroup[Theme]{
     Value: model.Theme,
-    Options: []flux.RadioOption[Theme]{{Value: ThemeSystem, Text: "System"}, {Value: ThemeLight, Text: "Light"}, {Value: ThemeDark, Text: "Dark"}},
-    OnChange: setTheme,
-}.Element()
+    Options: []flux.RadioOption[Theme]{
+        {Value: ThemeSystem, Text: "System"},
+        {Value: ThemeLight, Text: "Light"},
+        {Value: ThemeDark, Text: "Dark"},
+    },
+    OnChange: func(v Theme) { model.Theme = v; cx.Invalidate() },
+}
 ```
 
 ## TextInput
 
-TextState owns text, selection, caret, and composition.
+`TextState` owns text, selection, caret, and IME composition.
 
 ```go
-flux.TextInput{State: &s.Query, Placeholder: "Search", OnChange: s.search, OnSubmit: s.openFirst}.Element()
+type Search struct { Query flux.TextState }
+
+flux.TextInput{State: &s.Query, Placeholder: "Search", OnChange: s.search, OnSubmit: s.openFirst}
 ```
 
-## Menus and dialogs
+## Menu entries
 
-Menus are heterogeneous declarative data. Typed radio menus use `RadioMenu[T].Entry()`. MenuButton and ContextMenu use the shared popup system. Dialogs are Context/window-managed overlays with modal focus and restoration. See `MENU.md` and `DIALOG.md`.
+Menus are heterogeneous declarative data.
+
+```go
+type Menu []MenuEntry
+
+type Item struct {
+    Text string
+    Icon Icon
+    Keys KeyBinding
+    Checked bool
+    Disabled bool
+    Do func()
+}
+
+func Submenu(text string, items ...MenuEntry) MenuEntry
+func Separator() MenuEntry
+```
+
+`Item.Checked` is an independent toggle/check command, not a radio group.
+
+## Typed radio menu
+
+```go
+type RadioItem[T comparable] struct { Value T; Text string; Icon Icon; Disabled bool }
+type RadioMenu[T comparable] struct { Value T; Items []RadioItem[T]; Disabled bool; OnChange func(T) }
+```
+
+Do not use string group IDs or per-item callbacks. `OnChange(T)` owns group semantics.
+
+## MenuButton
+
+```go
+type MenuButton struct { Text string; Icon Icon; Disabled bool; Menu Menu }
+```
+
+## ContextMenu
+
+```go
+flux.ContextMenu{Menu: flux.Menu{flux.Item{Text: "Open", Do: open}, flux.Separator()}, Child: fileRow}
+```
+
+## Popup foundation
+
+Menus, tooltips, combo boxes, and flyouts share one placement/focus/dismissal system.
+
+```go
+type Popup struct { Anchor Key; Placement Placement; Modal bool; Content Element; OnDismiss func() }
+```
+
+## Dialogs
+
+Dialogs are Context/window-managed overlays, not inline content. See `DIALOG.md`.
 
 ## Component priority
 

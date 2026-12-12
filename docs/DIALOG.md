@@ -2,37 +2,50 @@
 
 Dialogs are Window-owned overlays, not normal layout siblings.
 
-## Public model
-
 ```go
 type Dialog struct { Title string; Content Element; Primary, Secondary, Cancel DialogAction }
 type DialogAction struct { Text string; Kind ButtonKind; Disabled bool; Do func() error }
+```
+
+Do returns error to permit validation failure without dismissal.
+
+```go
 func (cx *Context) ShowDialog(Dialog)
 func (cx *Context) CloseDialog()
 ```
 
-`Do` returns error for synchronous validation/failure without forced dismissal.
+## Ownership
 
-## Ownership and focus
+One active modal Dialog per Window in v0. Nested modal ShowDialog is diagnosed rather than silently stacked. Content belongs to active overlay frames.
 
-Each Window owns one active modal Dialog in v0. Nested modal ShowDialog is diagnosed rather than silently stacked. Opening remembers prior focus, creates a modal scope, focuses the primary or first eligible control, and traps traversal. Closing restores prior valid focus.
+## Focus
 
-## Action dismissal
+Open remembers prior focus, creates modal scope, focuses enabled Primary or first eligible control, and traps focus. Close removes scope and restores prior valid focus.
 
-Disabled actions do nothing. Nil Do succeeds. Nil result closes automatically. Error keeps the dialog open. Cancel with nil Do closes immediately. Applications may expose validation errors in Content state.
+## Actions
 
-## Escape and async
+Disabled does nothing. Nil Do succeeds. Nil result auto-closes. Error keeps open. Cancel with nil Do closes. Application may display errors and invalidate.
 
-Escape activates enabled Cancel; without Cancel it dismisses by default. Async work uses goroutines and Dispatch. `ErrKeepDialogOpen` may indicate that completion will close later without presenting an error.
+## Escape
+
+Escape activates enabled Cancel. Without Cancel, Escape dismisses unless a future explicit non-dismissible policy is added.
+
+## Async
+
+Use goroutines and Dispatch, not Future/Promise. `ErrKeepDialogOpen` signals that asynchronous completion owns closing.
 
 ```go
 var ErrKeepDialogOpen = errors.New("flux: keep dialog open")
 ```
 
-## Lifetime, layout, accessibility
+## Lifetime
 
-Window close tears down dialogs. A creating View disappearing does not close a Window-owned dialog. Content uses normal Elements, constrained to available space; oversized content scrolls. Dialog exposes modal semantics and makes underlying content inert.
+Window close tears down dialog. Creator View disappearance does not automatically close it because ownership is Window-level.
 
-## Required tests
+## Layout/accessibility
 
-Modal scope, initial focus, focus trap/restoration, success auto-dismiss, error retention, Cancel/Escape, nested-modal diagnosis, window close, and owner-View disappearance.
+Content uses normal Elements in a constrained theme surface; oversized content scrolls. Dialog exposes modal semantics and underlying content is inert.
+
+## Tests
+
+Modal scope, initial focus, focus trap, success/error dismissal, Cancel, Escape, restoration, nested attempt, window teardown, creator View disappearance.
