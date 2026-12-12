@@ -1,41 +1,22 @@
 # Flux
 
-Flux is a GPU-accelerated desktop UI framework for Go, architecturally inspired by Zed's GPUI and initially targeting a Windows 11 Fluent-style visual language.
+Flux is a GPU-accelerated desktop UI framework for Go, architecturally inspired by Zed GPUI and initially styled around the Windows 11 Fluent design language.
 
-## Status
+Flux is an early design-stage project. The current repository documents the architecture, public API, component model, porting rules, implementation roadmap, and AI-agent contract.
 
-Flux is in specification and early implementation planning. The public API is unstable until v1.
+## Principles
 
-## Core model
+- Idiomatic Go public API.
+- Persistent application state; transient element trees.
+- No virtual DOM.
+- Layout -> prepaint -> paint -> renderer-independent scene -> GPU.
+- One public `flux` package initially.
+- Configurable controls are struct values.
+- Simple primitives use functions such as `Text`, `Row`, and `Column`.
+- No fluent builders and no React-style `Props` types.
+- Platform, renderer, layout, scene, and text implementations remain under `internal/`.
 
-```text
-Persistent application state
-          |
-          v
-     View.Render()
-          |
-          v
-Transient Element tree
-          |
-          v
-Layout -> Prepaint -> Paint -> Scene -> GPU
-```
-
-Flux is not a mechanical Rust-to-Go translation, a React clone, a virtual DOM framework, an HTML/CSS renderer, or a WinUI wrapper.
-
-## Design documents
-
-Read these before implementation:
-
-1. [DECISIONS.md](DECISIONS.md)
-2. [API.md](API.md)
-3. [DESIGN.md](DESIGN.md)
-4. [COMPONENTS.md](COMPONENTS.md)
-5. [PORTING.md](PORTING.md)
-6. [ROADMAP.md](ROADMAP.md)
-7. [AGENTS.md](AGENTS.md)
-
-## API direction
+## Example
 
 ```go
 type Counter struct {
@@ -45,8 +26,10 @@ type Counter struct {
 func (c *Counter) Render(cx *flux.Context) flux.Element {
     return flux.Column(
         flux.Text("Counter"),
+        flux.Text(strconv.Itoa(c.Count)),
         flux.Button{
             Text: "Increment",
+            Kind: flux.ButtonAccent,
             OnClick: func() {
                 c.Count++
                 cx.Invalidate()
@@ -56,26 +39,16 @@ func (c *Counter) Render(cx *flux.Context) flux.Element {
 }
 ```
 
-## Design principles
+## Specifications
 
-- State is persistent; elements are transient.
-- Views describe UI; elements perform frame work.
-- Scene describes drawing; renderers execute scenes.
-- Simple primitives are functions; configurable controls are structs.
-- Semantic state belongs to the application; interaction state belongs to Flux.
-- Menus are declarative; dialogs are window-managed.
-- GPUI provides architectural lessons, not a Rust API that Go must imitate.
+- [DESIGN.md](DESIGN.md): architecture and invariants
+- [API.md](API.md): public Go API
+- [COMPONENTS.md](COMPONENTS.md): controls, menus, dialogs, and interaction
+- [DECISIONS.md](DECISIONS.md): accepted and rejected design choices
+- [PORTING.md](PORTING.md): GPUI-to-Flux semantic mapping
+- [ROADMAP.md](ROADMAP.md): implementation phases
+- [AGENTS.md](AGENTS.md): coding-agent instructions
 
-## Initial target
+## Status
 
-- Go
-- Windows first
-- GPU rendering
-- Headless tests
-- Fluent light/dark themes
-- Mica integration
-- Keyboard, focus, IME, accessibility
-
-## License
-
-License to be selected before implementation or external contributions begin.
+Pre-alpha, `v0`. Public API may change until the first stable release.
