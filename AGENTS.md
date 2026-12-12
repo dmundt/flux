@@ -8,12 +8,20 @@ Before modifying code, read:
 
 1. `DECISIONS.md`
 2. `API.md`
-3. `DESIGN.md`
-4. `COMPONENTS.md`
-5. `PORTING.md`
-6. `ROADMAP.md`
+3. `CORE.md`
+4. `DESIGN.md`
+5. `LAYOUT.md`
+6. `THEME.md`
+7. `INPUT.md`
+8. `TEXT.md`
+9. `COMPONENTS.md`
+10. `MENU.md`
+11. `DIALOG.md`
+12. `PLATFORM.md`
+13. `PORTING.md`
+14. `ROADMAP.md`
 
-Conflict priority follows the same order.
+Conflict priority follows the same order. More specific subsystem specifications govern implementation details unless they contradict an earlier/higher-priority decision.
 
 ## Rules
 
@@ -23,7 +31,7 @@ Conflict priority follows the same order.
 - Do not introduce React-style `Props` types.
 - Prefer useful zero values.
 - Avoid unnecessary interfaces and reflection.
-- Do not expand exported API beyond `API.md` without updating the specification.
+- Do not expand exported API beyond specifications without updating the appropriate spec and `API.md`.
 - Keep implementation details under `internal/`.
 - Use ordinary Go structs for application state.
 - Use ordinary funcs for callbacks.
@@ -33,6 +41,7 @@ Conflict priority follows the same order.
 - Do not silently ignore errors.
 - Do not weaken or delete tests merely to pass a change.
 - Do not combine unrelated refactors with a scoped task.
+- Do not add permanent external dependencies without documenting the decision.
 
 ## Workflow
 
@@ -53,7 +62,7 @@ For every task:
 
 ## Definition of done
 
-- fits `DESIGN.md`
+- fits `DESIGN.md` and relevant subsystem specs
 - does not contradict `DECISIONS.md`
 - exported API matches `API.md`
 - idiomatic Go
